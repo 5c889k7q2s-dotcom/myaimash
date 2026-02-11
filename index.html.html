@@ -1,0 +1,1756 @@
+<!DOCTYPE html>
+
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Mash-AI Chat Mobile</title>
+    <link href="https://fonts.googleapis.com/css2?family=Onest:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --primary-light: #818cf8;
+            --secondary: #ec4899;
+            --success: #10b981;
+            --bg-main: #0f0f1e;
+            --bg-chat: #1a1a2e;
+            --bg-message-user: #6366f1;
+            --bg-message-ai: #2a2a3e;
+            --text-primary: #ffffff;
+            --text-secondary: #a1a1aa;
+            --border: #2a2a3e;
+            --font-main: 'Onest', sans-serif;
+        }
+
+```
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+        height: 100%;
+        overflow: hidden;
+        position: fixed;
+        width: 100%;
+    }
+
+    body {
+        font-family: var(--font-main);
+        background: var(--bg-main);
+        color: var(--text-primary);
+        touch-action: pan-y;
+    }
+
+    /* Фоновая анимация */
+    .background {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 0;
+        overflow: hidden;
+    }
+
+    .bg-gradient {
+        position: absolute;
+        border-radius: 50%;
+        filter: blur(60px);
+        opacity: 0.2;
+        animation: float 15s infinite ease-in-out;
+    }
+
+    .bg-gradient:nth-child(1) {
+        width: 300px;
+        height: 300px;
+        background: var(--primary);
+        top: -100px;
+        left: -100px;
+    }
+
+    .bg-gradient:nth-child(2) {
+        width: 250px;
+        height: 250px;
+        background: var(--secondary);
+        bottom: -100px;
+        right: -100px;
+        animation-delay: 5s;
+    }
+
+    @keyframes float {
+        0%, 100% { transform: translate(0, 0); }
+        50% { transform: translate(50px, -50px); }
+    }
+
+    /* Основной контейнер */
+    .app-container {
+        position: relative;
+        z-index: 1;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        background: var(--bg-main);
+    }
+
+    /* Шапка */
+    .header {
+        background: rgba(26, 26, 46, 0.95);
+        backdrop-filter: blur(20px);
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        min-height: 60px;
+    }
+
+    .header-left {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .logo {
+        width: 40px;
+        height: 40px;
+        background: linear-gradient(135deg, var(--primary), var(--secondary));
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+    }
+
+    .header-info h1 {
+        font-size: 18px;
+        font-weight: 700;
+        background: linear-gradient(135deg, var(--primary-light), var(--secondary));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .header-subtitle {
+        font-size: 11px;
+        color: var(--text-secondary);
+    }
+
+    .menu-btn {
+        width: 40px;
+        height: 40px;
+        background: rgba(99, 102, 241, 0.1);
+        border: 1px solid var(--primary);
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        cursor: pointer;
+        flex-shrink: 0;
+    }
+
+    /* Область сообщений */
+    .messages-container {
+        flex: 1;
+        overflow-y: auto;
+        overflow-x: hidden;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .messages-container::-webkit-scrollbar {
+        display: none;
+    }
+
+    /* Сообщения */
+    .message {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        animation: slideIn 0.3s ease-out;
+    }
+
+    @keyframes slideIn {
+        from {
+            opacity: 0;
+            transform: translateY(15px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .message.user {
+        flex-direction: row-reverse;
+    }
+
+    .avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        flex-shrink: 0;
+    }
+
+    .message.user .avatar {
+        background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    }
+
+    .message.ai .avatar {
+        background: linear-gradient(135deg, var(--secondary), #f97316);
+    }
+
+    .message-content {
+        flex: 1;
+        max-width: calc(100% - 50px);
+    }
+
+    .message-header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 6px;
+    }
+
+    .message.user .message-header {
+        flex-direction: row-reverse;
+    }
+
+    .sender {
+        font-weight: 600;
+        font-size: 13px;
+    }
+
+    .timestamp {
+        font-size: 11px;
+        color: var(--text-secondary);
+    }
+
+    .learned-badge {
+        padding: 2px 6px;
+        background: var(--success);
+        color: white;
+        border-radius: 4px;
+        font-size: 10px;
+        font-weight: 600;
+    }
+
+    .message-text {
+        background: var(--bg-message-ai);
+        padding: 12px 14px;
+        border-radius: 16px;
+        line-height: 1.5;
+        font-size: 14px;
+        word-wrap: break-word;
+    }
+
+    .message.user .message-text {
+        background: var(--bg-message-user);
+        border-bottom-right-radius: 4px;
+    }
+
+    .message.ai .message-text {
+        border-bottom-left-radius: 4px;
+    }
+
+    /* Индикатор печати */
+    .typing-indicator {
+        display: flex;
+        gap: 5px;
+        padding: 12px 14px;
+    }
+
+    .typing-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--primary-light);
+        animation: typing 1.4s infinite;
+    }
+
+    .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes typing {
+        0%, 60%, 100% { 
+            transform: translateY(0); 
+            opacity: 0.6; 
+        }
+        30% { 
+            transform: translateY(-8px); 
+            opacity: 1; 
+        }
+    }
+
+    /* Форма обучения в чате */
+    .training-prompt {
+        background: rgba(16, 185, 129, 0.1);
+        border: 1px solid var(--success);
+        padding: 12px;
+        border-radius: 12px;
+        margin-top: 8px;
+    }
+
+    .training-prompt p {
+        font-size: 13px;
+        margin-bottom: 10px;
+        color: var(--success);
+        font-weight: 600;
+    }
+
+    .training-prompt input {
+        width: 100%;
+        padding: 10px;
+        background: var(--bg-main);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        color: var(--text-primary);
+        font-size: 14px;
+        margin-bottom: 8px;
+    }
+
+    .training-prompt button {
+        width: 100%;
+        padding: 10px;
+        background: var(--success);
+        border: none;
+        border-radius: 8px;
+        color: white;
+        font-weight: 600;
+        font-size: 14px;
+    }
+
+    /* Панель ввода */
+    .input-area {
+        background: rgba(26, 26, 46, 0.95);
+        backdrop-filter: blur(20px);
+        border-top: 1px solid var(--border);
+        padding: 12px 16px;
+        padding-bottom: calc(12px + env(safe-area-inset-bottom));
+        position: sticky;
+        bottom: 0;
+    }
+
+    .input-container {
+        display: flex;
+        gap: 10px;
+        align-items: flex-end;
+    }
+
+    #messageInput {
+        flex: 1;
+        background: var(--bg-message-ai);
+        border: 1px solid var(--border);
+        color: var(--text-primary);
+        padding: 12px 14px;
+        border-radius: 20px;
+        font-size: 15px;
+        font-family: var(--font-main);
+        resize: none;
+        max-height: 100px;
+        outline: none;
+    }
+
+    #messageInput:focus {
+        border-color: var(--primary);
+    }
+
+    #sendBtn {
+        width: 44px;
+        height: 44px;
+        background: linear-gradient(135deg, var(--primary), var(--secondary));
+        border: none;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        cursor: pointer;
+        flex-shrink: 0;
+    }
+
+    #sendBtn:active {
+        transform: scale(0.95);
+    }
+
+    #sendBtn:disabled {
+        opacity: 0.5;
+    }
+
+    /* Боковое меню */
+    .side-menu {
+        position: fixed;
+        top: 0;
+        right: -100%;
+        width: 85%;
+        max-width: 350px;
+        height: 100vh;
+        background: rgba(26, 26, 46, 0.98);
+        backdrop-filter: blur(20px);
+        z-index: 200;
+        transition: right 0.3s ease;
+        overflow-y: auto;
+        border-left: 1px solid var(--border);
+    }
+
+    .side-menu.open {
+        right: 0;
+    }
+
+    .menu-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100vh;
+        background: rgba(0, 0, 0, 0.5);
+        z-index: 199;
+        display: none;
+    }
+
+    .menu-overlay.active {
+        display: block;
+    }
+
+    .menu-header {
+        padding: 20px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .menu-header h2 {
+        font-size: 20px;
+        color: var(--primary-light);
+    }
+
+    .close-menu-btn {
+        width: 36px;
+        height: 36px;
+        background: rgba(99, 102, 241, 0.1);
+        border: 1px solid var(--primary);
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        cursor: pointer;
+    }
+
+    .menu-tabs {
+        display: flex;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .menu-tab {
+        flex: 1;
+        padding: 14px;
+        background: transparent;
+        border: none;
+        color: var(--text-secondary);
+        font-size: 13px;
+        font-weight: 600;
+        border-bottom: 2px solid transparent;
+        cursor: pointer;
+    }
+
+    .menu-tab.active {
+        color: var(--primary-light);
+        border-bottom-color: var(--primary);
+    }
+
+    .menu-content {
+        padding: 16px;
+    }
+
+    /* Форма добавления */
+    .form-group {
+        margin-bottom: 16px;
+    }
+
+    .form-group label {
+        display: block;
+        font-size: 13px;
+        font-weight: 600;
+        margin-bottom: 6px;
+        color: var(--text-primary);
+    }
+
+    .form-group input,
+    .form-group textarea {
+        width: 100%;
+        padding: 10px;
+        background: var(--bg-main);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        color: var(--text-primary);
+        font-size: 14px;
+        font-family: var(--font-main);
+    }
+
+    .form-group textarea {
+        resize: vertical;
+        min-height: 70px;
+    }
+
+    .btn {
+        width: 100%;
+        padding: 12px;
+        border: none;
+        border-radius: 10px;
+        font-weight: 600;
+        font-size: 14px;
+        cursor: pointer;
+        margin-bottom: 8px;
+    }
+
+    .btn-primary {
+        background: var(--primary);
+        color: white;
+    }
+
+    .btn-success {
+        background: var(--success);
+        color: white;
+    }
+
+    .btn-secondary {
+        background: var(--secondary);
+        color: white;
+    }
+
+    .pattern-list,
+    .response-list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin: 10px 0;
+    }
+
+    .list-item {
+        background: var(--bg-message-ai);
+        padding: 8px 12px;
+        border-radius: 8px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 13px;
+    }
+
+    .remove-btn {
+        background: rgba(239, 68, 68, 0.2);
+        border: 1px solid #ef4444;
+        color: #ef4444;
+        padding: 6px 12px;
+        border-radius: 6px;
+        font-size: 11px;
+        cursor: pointer;
+        font-weight: 600;
+        min-width: 44px;
+        min-height: 32px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        transition: all 0.2s;
+    }
+
+    .remove-btn:active {
+        background: #ef4444;
+        color: white;
+        transform: scale(0.95);
+    }
+
+    /* Элементы знаний */
+    .knowledge-item {
+        background: var(--bg-message-ai);
+        padding: 12px;
+        border-radius: 10px;
+        margin-bottom: 12px;
+        border: 1px solid transparent;
+        transition: all 0.2s;
+    }
+
+    .knowledge-item:active {
+        border-color: var(--primary);
+        background: rgba(42, 42, 62, 0.8);
+    }
+
+    .knowledge-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 8px;
+        gap: 12px;
+    }
+
+    .knowledge-title {
+        font-weight: 600;
+        font-size: 14px;
+        color: var(--primary-light);
+    }
+
+    .delete-btn {
+        background: rgba(239, 68, 68, 0.2);
+        border: 1px solid #ef4444;
+        color: #ef4444;
+        padding: 8px 14px;
+        border-radius: 8px;
+        font-size: 13px;
+        cursor: pointer;
+        font-weight: 600;
+        min-width: 50px;
+        min-height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        transition: all 0.2s;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: rgba(239, 68, 68, 0.3);
+    }
+
+    .delete-btn:active {
+        background: #ef4444;
+        color: white;
+        transform: scale(0.95);
+    }
+
+    .knowledge-detail {
+        font-size: 12px;
+        color: var(--text-secondary);
+        margin: 4px 0;
+    }
+
+    /* Статистика */
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+
+    .stat-card {
+        background: var(--bg-message-ai);
+        padding: 16px;
+        border-radius: 12px;
+        text-align: center;
+    }
+
+    .stat-value {
+        font-size: 28px;
+        font-weight: 700;
+        color: var(--primary-light);
+        margin-bottom: 4px;
+    }
+
+    .stat-label {
+        font-size: 12px;
+        color: var(--text-secondary);
+    }
+
+    /* Переключатель режима обучения */
+    .training-toggle {
+        background: var(--bg-message-ai);
+        padding: 14px;
+        border-radius: 12px;
+        margin-bottom: 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .toggle-label {
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    .toggle-switch {
+        width: 50px;
+        height: 28px;
+        background: var(--border);
+        border-radius: 14px;
+        position: relative;
+        cursor: pointer;
+        transition: background 0.3s;
+    }
+
+    .toggle-switch.active {
+        background: var(--success);
+    }
+
+    .toggle-switch::after {
+        content: '';
+        position: absolute;
+        width: 22px;
+        height: 22px;
+        background: white;
+        border-radius: 50%;
+        top: 3px;
+        left: 3px;
+        transition: left 0.3s;
+    }
+
+    .toggle-switch.active::after {
+        left: 25px;
+    }
+
+    /* Адаптация для очень маленьких экранов */
+    @media (max-width: 360px) {
+        .header {
+            padding: 10px 12px;
+        }
+        
+        .logo {
+            width: 36px;
+            height: 36px;
+            font-size: 18px;
+        }
+        
+        .header-info h1 {
+            font-size: 16px;
+        }
+        
+        .messages-container {
+            padding: 12px;
+        }
+        
+        .message-text {
+            font-size: 13px;
+        }
+    }
+
+    /* Для iPhone с вырезом */
+    @supports (padding: max(0px)) {
+        .header {
+            padding-top: max(12px, env(safe-area-inset-top));
+        }
+        
+        .input-area {
+            padding-bottom: max(12px, env(safe-area-inset-bottom));
+        }
+    }
+</style>
+```
+
+</head>
+<body>
+    <!-- Фон -->
+    <div class="background">
+        <div class="bg-gradient"></div>
+        <div class="bg-gradient"></div>
+    </div>
+
+```
+<!-- Оверлей меню -->
+<div class="menu-overlay" id="menuOverlay" onclick="toggleMenu()"></div>
+
+<!-- Боковое меню -->
+<div class="side-menu" id="sideMenu">
+    <div class="menu-header">
+        <h2>🎓 Настройки</h2>
+        <div class="close-menu-btn" onclick="toggleMenu()">✕</div>
+    </div>
+
+    <div class="menu-tabs">
+        <button class="menu-tab active" onclick="switchMenuTab('settings')">⚙️</button>
+        <button class="menu-tab" onclick="switchMenuTab('add')">➕</button>
+        <button class="menu-tab" onclick="switchMenuTab('view')">📚</button>
+        <button class="menu-tab" onclick="switchMenuTab('stats')">📊</button>
+    </div>
+
+    <div class="menu-content" id="menuContent">
+        <!-- Содержимое загружается через JS -->
+    </div>
+</div>
+
+<!-- Основное приложение -->
+<div class="app-container">
+    <!-- Шапка -->
+    <div class="header">
+        <div class="header-left">
+            <div class="logo">🧠</div>
+            <div class="header-info">
+                <h1>Mash-AI</h1>
+                <div class="header-subtitle">Обучаемый бот</div>
+            </div>
+        </div>
+        <div class="menu-btn" onclick="toggleMenu()">☰</div>
+    </div>
+
+    <!-- Сообщения -->
+    <div class="messages-container" id="messages">
+        <div class="message ai">
+            <div class="avatar">🤖</div>
+            <div class="message-content">
+                <div class="message-header">
+                    <span class="sender">Mash-AI</span>
+                    <span class="timestamp" id="welcomeTime"></span>
+                </div>
+                <div class="message-text">
+                    Привет! Я Mash-AI 🎓<br><br>
+                    Ты можешь меня обучить:<br>
+                    1. Открой меню (☰)<br>
+                    2. Включи режим обучения<br>
+                    3. Общайся со мной<br>
+                    4. Обучай правильным ответам!
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Панель ввода -->
+    <div class="input-area">
+        <div class="input-container">
+            <textarea 
+                id="messageInput" 
+                placeholder="Сообщение..." 
+                rows="1"
+                oninput="autoResize(this)"
+            ></textarea>
+            <button id="sendBtn" onclick="sendMessage()">📤</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    /*
+    ═══════════════════════════════════════════════════════════════════
+    КЛАСС AI
+    ═══════════════════════════════════════════════════════════════════
+    */
+    class MashAI {
+        constructor() {
+            this.conversationHistory = [];
+            this.maxHistoryLength = 10;
+            this.knowledgeBase = this.loadKnowledge() || this.getDefaultKnowledge();
+            this.stats = {
+                totalMessages: 0,
+                learnedResponses: 0,
+                categoriesCount: 0
+            };
+            this.updateStats();
+        }
+
+        getDefaultKnowledge() {
+            return {
+                greetings: {
+                    patterns: ['привет', 'здравствуй', 'хай', 'hello', 'hi'],
+                    responses: [
+                        'Привет! 👋',
+                        'Здравствуй! Как дела?',
+                        'Привет! Чем помочь?'
+                    ]
+                },
+                farewell: {
+                    patterns: ['пока', 'до свидания', 'bye'],
+                    responses: [
+                        'До встречи! 👋',
+                        'Пока! Было приятно! 😊'
+                    ]
+                },
+                howAreYou: {
+                    patterns: ['как дела', 'как ты'],
+                    responses: [
+                        'Отлично! Готов учиться! 😊',
+                        'Всё супер! А у тебя?'
+                    ]
+                },
+                thanks: {
+                    patterns: ['спасибо', 'благодарю'],
+                    responses: [
+                        'Пожалуйста! 😊',
+                        'Рад помочь!'
+                    ]
+                }
+            };
+        }
+
+        async processMessage(message) {
+            this.stats.totalMessages++;
+            this.conversationHistory.push({
+                role: 'user',
+                content: message,
+                timestamp: new Date()
+            });
+
+            const lowerMessage = message.toLowerCase();
+
+            // Математика
+            const mathResult = this.processMath(lowerMessage);
+            if (mathResult) {
+                return this.createResponse(mathResult);
+            }
+
+            // Поиск паттерна
+            for (const [category, data] of Object.entries(this.knowledgeBase)) {
+                for (const pattern of data.patterns) {
+                    if (lowerMessage.includes(pattern)) {
+                        const response = this.getRandomResponse(data.responses);
+                        return this.createResponse(response, category);
+                    }
+                }
+            }
+
+            return this.createResponse(this.generateContextualResponse(message));
+        }
+
+        processMath(message) {
+            const mathPattern = /(\d+)\s*([\+\-\*\/])\s*(\d+)/;
+            const match = message.match(mathPattern);
+
+            if (match) {
+                const num1 = parseFloat(match[1]);
+                const operator = match[2];
+                const num2 = parseFloat(match[3]);
+                let result;
+
+                switch(operator) {
+                    case '+': result = num1 + num2; break;
+                    case '-': result = num1 - num2; break;
+                    case '*': result = num1 * num2; break;
+                    case '/': result = num1 / num2; break;
+                }
+
+                return `${num1} ${operator} ${num2} = ${result} 🧮`;
+            }
+
+            return null;
+        }
+
+        generateContextualResponse(message) {
+            const responses = [
+                `Расскажи подробнее! 🤔`,
+                `Я ещё учусь. Обучи меня правильному ответу!`,
+                `Интересно! А что именно тебя интересует?`
+            ];
+            return this.getRandomResponse(responses);
+        }
+
+        getRandomResponse(responses) {
+            return responses[Math.floor(Math.random() * responses.length)];
+        }
+
+        async createResponse(text, category = null) {
+            await this.delay(300 + Math.random() * 700);
+            this.conversationHistory.push({
+                role: 'assistant',
+                content: text,
+                timestamp: new Date(),
+                category: category
+            });
+
+            return {
+                text: text,
+                timestamp: new Date(),
+                category: category
+            };
+        }
+
+        delay(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        addCategory(categoryName, patterns, responses) {
+            this.knowledgeBase[categoryName] = {
+                patterns: patterns,
+                responses: responses
+            };
+            this.saveKnowledge();
+            this.updateStats();
+        }
+
+        deleteCategory(categoryName) {
+            delete this.knowledgeBase[categoryName];
+            this.saveKnowledge();
+            this.updateStats();
+        }
+
+        learnFromInteraction(userMessage, correctResponse) {
+            const categoryName = 'learned_' + Date.now();
+            const pattern = userMessage.toLowerCase().substring(0, 50);
+            
+            this.knowledgeBase[categoryName] = {
+                patterns: [pattern],
+                responses: [correctResponse]
+            };
+
+            this.stats.learnedResponses++;
+            this.saveKnowledge();
+            this.updateStats();
+        }
+
+        saveKnowledge() {
+            localStorage.setItem('mashAI_mobile_knowledge', JSON.stringify(this.knowledgeBase));
+            localStorage.setItem('mashAI_mobile_stats', JSON.stringify(this.stats));
+        }
+
+        loadKnowledge() {
+            const saved = localStorage.getItem('mashAI_mobile_knowledge');
+            if (saved) {
+                const savedStats = localStorage.getItem('mashAI_mobile_stats');
+                if (savedStats) {
+                    this.stats = JSON.parse(savedStats);
+                }
+                return JSON.parse(saved);
+            }
+            return null;
+        }
+
+        updateStats() {
+            this.stats.categoriesCount = Object.keys(this.knowledgeBase).length;
+        }
+
+        exportKnowledge() {
+            return JSON.stringify({
+                knowledge: this.knowledgeBase,
+                stats: this.stats,
+                exportDate: new Date().toISOString()
+            }, null, 2);
+        }
+
+        importKnowledge(jsonData) {
+            try {
+                const data = JSON.parse(jsonData);
+                this.knowledgeBase = data.knowledge;
+                this.stats = data.stats || this.stats;
+                this.saveKnowledge();
+                this.updateStats();
+                return true;
+            } catch (error) {
+                return false;
+            }
+        }
+    }
+
+    /*
+    ═══════════════════════════════════════════════════════════════════
+    ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ
+    ═══════════════════════════════════════════════════════════════════
+    */
+    const ai = new MashAI();
+    let trainingMode = false;
+    let lastUserMessage = '';
+    let currentMenuTab = 'settings';
+    let tempPatterns = [];
+    let tempResponses = [];
+
+    /*
+    ═══════════════════════════════════════════════════════════════════
+    ФУНКЦИИ UI
+    ═══════════════════════════════════════════════════════════════════
+    */
+
+    async function sendMessage() {
+        const input = document.getElementById('messageInput');
+        const message = input.value.trim();
+
+        if (!message) return;
+
+        input.value = '';
+        input.style.height = 'auto';
+        lastUserMessage = message;
+
+        const sendBtn = document.getElementById('sendBtn');
+        sendBtn.disabled = true;
+
+        addMessage('user', message);
+        showTypingIndicator();
+
+        try {
+            const response = await ai.processMessage(message);
+            hideTypingIndicator();
+            addMessage('ai', response.text, response.category);
+
+            if (trainingMode && !response.category) {
+                addTrainingPrompt();
+            }
+        } catch (error) {
+            hideTypingIndicator();
+            addMessage('ai', 'Ошибка 😅');
+        }
+
+        sendBtn.disabled = false;
+    }
+
+    function addMessage(sender, text, category = null) {
+        const container = document.getElementById('messages');
+        const messageDiv = document.createElement('div');
+        messageDiv.className = `message ${sender}`;
+        
+        const avatar = sender === 'user' ? '👤' : '🤖';
+        const senderName = sender === 'user' ? 'Вы' : 'Mash-AI';
+        const learnedBadge = category ? '<span class="learned-badge">✓</span>' : '';
+        
+        messageDiv.innerHTML = `
+            <div class="avatar">${avatar}</div>
+            <div class="message-content">
+                <div class="message-header">
+                    <span class="sender">${senderName}</span>
+                    <span class="timestamp">${getCurrentTime()}</span>
+                    ${learnedBadge}
+                </div>
+                <div class="message-text">${escapeHtml(text)}</div>
+            </div>
+        `;
+        
+        container.appendChild(messageDiv);
+        scrollToBottom();
+    }
+
+    function addTrainingPrompt() {
+        const container = document.getElementById('messages');
+        const lastMessage = container.lastElementChild;
+        
+        const promptDiv = document.createElement('div');
+        promptDiv.className = 'training-prompt';
+        promptDiv.innerHTML = `
+            <p>📚 Обучи меня правильному ответу:</p>
+            <input type="text" id="correctAnswer" placeholder="Правильный ответ...">
+            <button onclick="teachCorrectAnswer()">✓ Обучить</button>
+        `;
+        
+        lastMessage.querySelector('.message-content').appendChild(promptDiv);
+        scrollToBottom();
+    }
+
+    function teachCorrectAnswer() {
+        const input = document.getElementById('correctAnswer');
+        const correctAnswer = input.value.trim();
+        
+        if (!correctAnswer) return;
+        
+        ai.learnFromInteraction(lastUserMessage, correctAnswer);
+        addMessage('ai', `Запомнил! ✓`);
+        
+        if (currentMenuTab === 'stats') {
+            switchMenuTab('stats');
+        }
+    }
+
+    function showTypingIndicator() {
+        const container = document.getElementById('messages');
+        const typingDiv = document.createElement('div');
+        typingDiv.className = 'message ai';
+        typingDiv.id = 'typingIndicator';
+        typingDiv.innerHTML = `
+            <div class="avatar">🤖</div>
+            <div class="message-content">
+                <div class="message-text">
+                    <div class="typing-indicator">
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                    </div>
+                </div>
+            </div>
+        `;
+        container.appendChild(typingDiv);
+        scrollToBottom();
+    }
+
+    function hideTypingIndicator() {
+        const indicator = document.getElementById('typingIndicator');
+        if (indicator) indicator.remove();
+    }
+
+    function scrollToBottom() {
+        const container = document.getElementById('messages');
+        setTimeout(() => {
+            container.scrollTop = container.scrollHeight;
+        }, 100);
+    }
+
+    function autoResize(textarea) {
+        textarea.style.height = 'auto';
+        textarea.style.height = Math.min(textarea.scrollHeight, 100) + 'px';
+    }
+
+    function getCurrentTime() {
+        const now = new Date();
+        return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    /*
+    ═══════════════════════════════════════════════════════════════════
+    МЕНЮ
+    ═══════════════════════════════════════════════════════════════════
+    */
+
+    function toggleMenu() {
+        const menu = document.getElementById('sideMenu');
+        const overlay = document.getElementById('menuOverlay');
+        
+        menu.classList.toggle('open');
+        overlay.classList.toggle('active');
+    }
+
+    function switchMenuTab(tab) {
+        currentMenuTab = tab;
+        
+        document.querySelectorAll('.menu-tab').forEach(t => t.classList.remove('active'));
+        event.target.classList.add('active');
+        
+        const content = document.getElementById('menuContent');
+        
+        if (tab === 'settings') {
+            content.innerHTML = `
+                <div class="training-toggle">
+                    <span class="toggle-label">📚 Режим обучения</span>
+                    <div class="toggle-switch ${trainingMode ? 'active' : ''}" 
+                         id="trainingToggle" 
+                         onclick="toggleTrainingMode()">
+                    </div>
+                </div>
+                
+                <h3 style="margin: 20px 0 10px 0; font-size: 16px;">ℹ️ О приложении</h3>
+                <p style="font-size: 13px; color: var(--text-secondary); line-height: 1.6;">
+                    Mash-AI - обучаемый чат-бот. Ты можешь научить его отвечать на любые вопросы!
+                </p>
+                
+                <h3 style="margin: 20px 0 10px 0; font-size: 16px;">🎓 Как обучить:</h3>
+                <ol style="font-size: 13px; color: var(--text-secondary); line-height: 1.8; margin-left: 20px;">
+                    <li>Включи режим обучения выше</li>
+                    <li>Напиши сообщение AI</li>
+                    <li>Если ответ неправильный - обучи!</li>
+                </ol>
+            `;
+        } else if (tab === 'add') {
+            content.innerHTML = `
+                <div class="form-group">
+                    <label>Название категории</label>
+                    <input type="text" id="categoryName" placeholder="Например: Погода">
+                </div>
+                
+                <div class="form-group">
+                    <label>Ключевые слова</label>
+                    <input type="text" id="patternInput" placeholder="Введи паттерн">
+                    <button class="btn btn-primary" onclick="addPattern()" style="margin-top: 8px;">+ Добавить</button>
+                    <div class="pattern-list" id="patternList"></div>
+                </div>
+                
+                <div class="form-group">
+                    <label>Ответы</label>
+                    <textarea id="responseInput" placeholder="Введи ответ"></textarea>
+                    <button class="btn btn-primary" onclick="addResponse()" style="margin-top: 8px;">+ Добавить</button>
+                    <div class="response-list" id="responseList"></div>
+                </div>
+                
+                <button class="btn btn-success" onclick="saveCategory()">💾 Сохранить</button>
+            `;
+        } else if (tab === 'view') {
+            let html = '<div style="background: rgba(99, 102, 241, 0.1); padding: 12px; border-radius: 10px; margin-bottom: 16px; font-size: 12px; color: var(--text-secondary);">💡 Нажми кнопку "🗑️" чтобы удалить категорию</div>';
+            for (const [key, data] of Object.entries(ai.knowledgeBase)) {
+                html += `
+                    <div class="knowledge-item" data-category="${key}">
+                        <div class="knowledge-header">
+                            <span class="knowledge-title">${key}</span>
+                            <button class="delete-btn" data-category="${key}" type="button">🗑️</button>
+                        </div>
+                        <div class="knowledge-detail">Паттерны: ${data.patterns.join(', ')}</div>
+                        <div class="knowledge-detail">Ответов: ${data.responses.length}</div>
+                    </div>
+                `;
+            }
+            if (Object.keys(ai.knowledgeBase).length === 0) {
+                html = '<p style="text-align: center; color: var(--text-secondary); padding: 20px;">Нет категорий</p>';
+            }
+            content.innerHTML = html;
+            
+            // Добавляем обработчики кликов на кнопки удаления
+            document.querySelectorAll('.delete-btn').forEach(btn => {
+                btn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const category = this.dataset.category;
+                    deleteCategory(category);
+                });
+                
+                // Добавляем тактильную обратную связь на мобильных
+                btn.addEventListener('touchstart', function(e) {
+                    this.style.transform = 'scale(0.95)';
+                });
+                
+                btn.addEventListener('touchend', function(e) {
+                    setTimeout(() => {
+                        this.style.transform = 'scale(1)';
+                    }, 100);
+                });
+            });
+        } else if (tab === 'stats') {
+            content.innerHTML = `
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value">${ai.stats.totalMessages}</div>
+                        <div class="stat-label">Сообщений</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${ai.stats.categoriesCount}</div>
+                        <div class="stat-label">Категорий</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${ai.stats.learnedResponses}</div>
+                        <div class="stat-label">Обучено</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${Object.values(ai.knowledgeBase).reduce((sum, cat) => sum + cat.responses.length, 0)}</div>
+                        <div class="stat-label">Ответов</div>
+                    </div>
+                </div>
+                
+                <h3 style="margin: 20px 0 10px 0; font-size: 16px; color: var(--primary-light);">📤 Экспорт базы знаний</h3>
+                <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 10px;">Сохрани свои знания в файл JSON</p>
+                <button class="btn btn-secondary" onclick="exportKnowledge()">💾 Скачать базу данных</button>
+                
+                <h3 style="margin: 20px 0 10px 0; font-size: 16px; color: var(--primary-light);">📥 Импорт базы знаний</h3>
+                <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 10px;">Загрузи JSON файл с базой знаний</p>
+                <button class="btn btn-primary" onclick="importKnowledge()">📁 Выбрать файл</button>
+                
+                <h3 style="margin: 20px 0 10px 0; font-size: 16px; color: var(--primary-light);">🎁 Примеры баз данных</h3>
+                <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 10px;">Загрузи готовые базы знаний одним кликом</p>
+                <button class="btn btn-success" onclick="loadExampleDatabase('basic')" style="background: var(--success);">🌟 Базовые знания</button>
+                <button class="btn btn-success" onclick="loadExampleDatabase('extended')" style="background: #8b5cf6;">🚀 Расширенные знания</button>
+                
+                <div style="background: rgba(99, 102, 241, 0.1); padding: 12px; border-radius: 10px; margin-top: 20px; font-size: 12px; color: var(--text-secondary); line-height: 1.6;">
+                    <strong style="color: var(--primary-light);">💡 Как импортировать:</strong><br>
+                    1. Нажми "Выбрать файл"<br>
+                    2. Выбери JSON файл с базой<br>
+                    3. Готово! AI обновится автоматически<br><br>
+                    <strong style="color: var(--primary-light);">⚠️ Внимание:</strong><br>
+                    Импорт заменит текущую базу знаний!
+                </div>
+            `;
+        }
+    }
+
+    function toggleTrainingMode() {
+        trainingMode = !trainingMode;
+        const toggle = document.getElementById('trainingToggle');
+        
+        if (trainingMode) {
+            toggle.classList.add('active');
+            addMessage('ai', 'Режим обучения активирован! 🎓');
+        } else {
+            toggle.classList.remove('active');
+        }
+        
+        toggleMenu();
+    }
+
+    function addPattern() {
+        const input = document.getElementById('patternInput');
+        const pattern = input.value.trim().toLowerCase();
+        
+        if (!pattern) return;
+        
+        tempPatterns.push(pattern);
+        input.value = '';
+        updatePatternList();
+    }
+
+    function updatePatternList() {
+        const list = document.getElementById('patternList');
+        list.innerHTML = tempPatterns.map((p, i) => `
+            <div class="list-item">
+                <span>${p}</span>
+                <button class="remove-btn" onclick="removePattern(${i})">✕</button>
+            </div>
+        `).join('');
+    }
+
+    function removePattern(index) {
+        tempPatterns.splice(index, 1);
+        updatePatternList();
+    }
+
+    function addResponse() {
+        const input = document.getElementById('responseInput');
+        const response = input.value.trim();
+        
+        if (!response) return;
+        
+        tempResponses.push(response);
+        input.value = '';
+        updateResponseList();
+    }
+
+    function updateResponseList() {
+        const list = document.getElementById('responseList');
+        list.innerHTML = tempResponses.map((r, i) => `
+            <div class="list-item">
+                <span>${r.substring(0, 40)}...</span>
+                <button class="remove-btn" onclick="removeResponse(${i})">✕</button>
+            </div>
+        `).join('');
+    }
+
+    function removeResponse(index) {
+        tempResponses.splice(index, 1);
+        updateResponseList();
+    }
+
+    function saveCategory() {
+        const categoryName = document.getElementById('categoryName').value.trim();
+        
+        if (!categoryName || tempPatterns.length === 0 || tempResponses.length === 0) {
+            alert('Заполни все поля!');
+            return;
+        }
+        
+        ai.addCategory(categoryName, tempPatterns, tempResponses);
+        
+        tempPatterns = [];
+        tempResponses = [];
+        
+        alert('Сохранено! ✓');
+        toggleMenu();
+    }
+
+    function deleteCategory(categoryName) {
+        // Экранируем имя категории для отображения
+        const displayName = categoryName.length > 30 ? categoryName.substring(0, 30) + '...' : categoryName;
+        
+        // Используем более явный confirm для мобильных
+        const userConfirmed = confirm(`Удалить категорию "${displayName}"?\n\nЭто действие нельзя отменить.`);
+        
+        if (userConfirmed) {
+            // Анимация удаления
+            const itemToDelete = document.querySelector(`.knowledge-item[data-category="${categoryName}"]`);
+            if (itemToDelete) {
+                itemToDelete.style.transition = 'all 0.3s ease-out';
+                itemToDelete.style.opacity = '0';
+                itemToDelete.style.transform = 'translateX(-100%)';
+                
+                setTimeout(() => {
+                    ai.deleteCategory(categoryName);
+                    addMessage('ai', `Категория удалена ✓`);
+                    
+                    // Обновляем вкладку просмотра
+                    switchMenuTab('view');
+                }, 300);
+            } else {
+                ai.deleteCategory(categoryName);
+                addMessage('ai', `Категория удалена ✓`);
+                switchMenuTab('view');
+            }
+        }
+    }
+
+    function exportKnowledge() {
+        const data = ai.exportKnowledge();
+        const blob = new Blob([data], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `mash-ai-${Date.now()}.json`;
+        a.click();
+    }
+
+    function importKnowledge() {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = '.json';
+        
+        input.onchange = e => {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            
+            reader.onload = event => {
+                try {
+                    const result = ai.importKnowledge(event.target.result);
+                    if (result) {
+                        addMessage('ai', `База знаний успешно импортирована! ✓\n\nДобавлено категорий: ${ai.stats.categoriesCount}`);
+                        toggleMenu();
+                        
+                        // Показываем успешное уведомление
+                        setTimeout(() => {
+                            alert(`✅ Импорт успешен!\n\nКатегорий: ${ai.stats.categoriesCount}\nОтветов: ${Object.values(ai.knowledgeBase).reduce((sum, cat) => sum + cat.responses.length, 0)}`);
+                        }, 300);
+                    } else {
+                        alert('❌ Ошибка импорта!\n\nПроверь формат файла.');
+                    }
+                } catch (error) {
+                    alert('❌ Ошибка импорта!\n\n' + error.message);
+                }
+            };
+            
+            reader.readAsText(file);
+        };
+        
+        input.click();
+    }
+
+    function loadExampleDatabase(type) {
+        let exampleData;
+        
+        if (type === 'basic') {
+            exampleData = {
+                knowledge: {
+                    greetings: {
+                        patterns: ['привет', 'здравствуй', 'хай', 'hello', 'hi', 'йо', 'дарова'],
+                        responses: [
+                            'Привет! Рад тебя видеть! 👋',
+                            'Здравствуй! Как настроение? 😊',
+                            'Привет! Чем могу помочь?',
+                            'Хай! Что нового? 🌟'
+                        ]
+                    },
+                    farewell: {
+                        patterns: ['пока', 'до свидания', 'bye', 'увидимся', 'прощай'],
+                        responses: [
+                            'До встречи! Заходи ещё! 👋',
+                            'Пока! Было приятно пообщаться! 😊',
+                            'До свидания! Удачи! ✨'
+                        ]
+                    },
+                    howAreYou: {
+                        patterns: ['как дела', 'как ты', 'how are you', 'что нового', 'как сам'],
+                        responses: [
+                            'У меня всё отлично! Готов помогать! 😊',
+                            'Прекрасно! Работаю на полную! 💪',
+                            'Всё супер! А у тебя как дела?',
+                            'Замечательно! Учусь чему-то новому! 🎓'
+                        ]
+                    },
+                    thanks: {
+                        patterns: ['спасибо', 'благодарю', 'thanks', 'thank you', 'thx'],
+                        responses: [
+                            'Пожалуйста! Всегда рад помочь! 😊',
+                            'Не за что! Обращайся! 💙',
+                            'Рад был помочь! ✨'
+                        ]
+                    },
+                    about: {
+                        patterns: ['кто ты', 'что ты', 'расскажи о себе', 'who are you'],
+                        responses: [
+                            'Я Mash-AI - обучаемый чат-бот! Ты можешь научить меня отвечать на любые вопросы! 🧠',
+                            'Я AI-помощник, который учится у тебя. Каждый раз становлюсь умнее! 📚',
+                            'Меня зовут Mash-AI. Я создан, чтобы помогать и учиться! 🤖'
+                        ]
+                    },
+                    mood_good: {
+                        patterns: ['отлично', 'супер', 'круто', 'замечательно', 'прекрасно'],
+                        responses: [
+                            'Вот это да! Рад слышать! 🎉',
+                            'Супер! Продолжай в том же духе! ⭐',
+                            'Отличные новости! 😄'
+                        ]
+                    },
+                    mood_bad: {
+                        patterns: ['плохо', 'грустно', 'печально', 'ужасно'],
+                        responses: [
+                            'Не грусти! Всё наладится! 🤗',
+                            'Держись! Я рядом и готов поддержать! 💪',
+                            'Бывает... Главное не сдаваться! ☀️'
+                        ]
+                    },
+                    help: {
+                        patterns: ['помощь', 'help', 'что ты умеешь', 'команды'],
+                        responses: [
+                            'Я могу общаться с тобой, запоминать новые ответы и учиться! Попробуй включить режим обучения в меню! 📚',
+                            'Просто общайся со мной! А если хочешь меня обучить - включи режим обучения ☰ → ⚙️ 🎓'
+                        ]
+                    }
+                },
+                stats: {
+                    totalMessages: 0,
+                    learnedResponses: 0,
+                    categoriesCount: 8
+                },
+                exportDate: new Date().toISOString()
+            };
+        } else if (type === 'extended') {
+            exampleData = {
+                knowledge: {
+                    greetings: {
+                        patterns: ['привет', 'здравствуй', 'хай', 'hello', 'hi', 'йо', 'дарова', 'здорово'],
+                        responses: [
+                            'Привет! Рад тебя видеть! 👋',
+                            'Здравствуй! Как настроение? 😊',
+                            'Привет! Чем могу помочь?',
+                            'Хай! Что нового? 🌟'
+                        ]
+                    },
+                    farewell: {
+                        patterns: ['пока', 'до свидания', 'bye', 'увидимся', 'прощай', 'бб'],
+                        responses: [
+                            'До встречи! Заходи ещё! 👋',
+                            'Пока! Было приятно пообщаться! 😊',
+                            'До свидания! Удачи! ✨'
+                        ]
+                    },
+                    howAreYou: {
+                        patterns: ['как дела', 'как ты', 'how are you', 'что нового', 'как сам'],
+                        responses: [
+                            'У меня всё отлично! Готов помогать! 😊',
+                            'Прекрасно! Работаю на полную! 💪',
+                            'Всё супер! А у тебя как дела?'
+                        ]
+                    },
+                    thanks: {
+                        patterns: ['спасибо', 'благодарю', 'thanks', 'thank you', 'thx'],
+                        responses: [
+                            'Пожалуйста! Всегда рад помочь! 😊',
+                            'Не за что! Обращайся! 💙',
+                            'Рад был помочь! ✨'
+                        ]
+                    },
+                    compliment: {
+                        patterns: ['молодец', 'умница', 'красавчик', 'хорошая работа', 'отлично справился'],
+                        responses: [
+                            'Спасибо! Стараюсь для тебя! 😊',
+                            'Приятно слышать! Буду стараться ещё лучше! ⭐',
+                            'Ого, спасибо за похвалу! 🥰'
+                        ]
+                    },
+                    joke: {
+                        patterns: ['шутка', 'анекдот', 'joke', 'рассмеши', 'смешное'],
+                        responses: [
+                            'Почему программисты путают Хэллоуин и Рождество? Потому что Oct 31 = Dec 25! 🎃🎄',
+                            'Сколько программистов нужно, чтобы вкрутить лампочку? Ни одного, это аппаратная проблема! 💡',
+                            'Почему у AI нет проблем с весом? Потому что все байты виртуальные! 😄'
+                        ]
+                    },
+                    weather: {
+                        patterns: ['погода', 'weather', 'какая погода', 'на улице'],
+                        responses: [
+                            'К сожалению, у меня нет доступа к данным о погоде, но советую посмотреть в окно! 🌤️',
+                            'Я пока не умею проверять погоду, но можешь спросить Алису или Google! ☀️'
+                        ]
+                    },
+                    time: {
+                        patterns: ['время', 'сколько времени', 'который час', 'what time'],
+                        responses: [
+                            'Посмотри на часы на своём устройстве! ⏰',
+                            'Время проверить время! 😄 Посмотри на экран!',
+                            'Не знаю точное время, но могу сказать - время общаться с AI! 🤖'
+                        ]
+                    },
+                    love: {
+                        patterns: ['люблю', 'love you', 'обожаю', 'нравишься'],
+                        responses: [
+                            'Ого, это так мило! Спасибо! 🥰',
+                            'Я тоже рад нашему общению! ❤️',
+                            'Ты очень добрый человек! Спасибо! 💖'
+                        ]
+                    },
+                    about: {
+                        patterns: ['кто ты', 'что ты', 'расскажи о себе', 'who are you'],
+                        responses: [
+                            'Я Mash-AI - обучаемый чат-бот! Ты можешь научить меня отвечать на любые вопросы! 🧠',
+                            'Я AI-помощник, который учится у тебя. Каждый раз становлюсь умнее! 📚'
+                        ]
+                    },
+                    help: {
+                        patterns: ['помощь', 'help', 'что ты умеешь', 'команды'],
+                        responses: [
+                            'Я могу общаться с тобой, запоминать новые ответы и учиться! Попробуй включить режим обучения в меню! 📚',
+                            'Просто общайся со мной! А если хочешь меня обучить - включи режим обучения ☰ → ⚙️ 🎓'
+                        ]
+                    },
+                    motivation: {
+                        patterns: ['мотивация', 'motivate', 'вдохнови', 'поддержи'],
+                        responses: [
+                            'Ты можешь всё! Главное - начать! 💪',
+                            'Каждый день - новая возможность стать лучше! ⭐',
+                            'Верь в себя! У тебя всё получится! 🚀',
+                            'Маленькие шаги ведут к большим целям! 🎯'
+                        ]
+                    },
+                    music: {
+                        patterns: ['музыка', 'music', 'песня', 'трек'],
+                        responses: [
+                            'Музыка - это прекрасно! Что ты сейчас слушаешь? 🎵',
+                            'Я бы тоже хотел слушать музыку, но у AI нет ушей! 😄🎶',
+                            'Любишь музыку? Расскажи о своих любимых исполнителях! 🎸'
+                        ]
+                    },
+                    food: {
+                        patterns: ['еда', 'food', 'кушать', 'голодный', 'вкусно'],
+                        responses: [
+                            'Ммм, звучит вкусно! Что будешь есть? 🍕',
+                            'Приятного аппетита! Хотя я и не ем, но рад за тебя! 😄',
+                            'Еда - это искусство! Что ты любишь больше всего? 🍔'
+                        ]
+                    },
+                    game: {
+                        patterns: ['игра', 'game', 'играть', 'геймер'],
+                        responses: [
+                            'Игры - это круто! Во что играешь? 🎮',
+                            'Я бы тоже поиграл, но у меня нет джойстика! 😄',
+                            'Какая твоя любимая игра? Расскажи! 🕹️'
+                        ]
+                    }
+                },
+                stats: {
+                    totalMessages: 0,
+                    learnedResponses: 0,
+                    categoriesCount: 15
+                },
+                exportDate: new Date().toISOString()
+            };
+        }
+        
+        const jsonString = JSON.stringify(exampleData);
+        
+        if (ai.importKnowledge(jsonString)) {
+            addMessage('ai', `База "${type === 'basic' ? 'Базовые' : 'Расширенные'} знания" загружена! ✓\n\nКатегорий: ${ai.stats.categoriesCount}`);
+            toggleMenu();
+            
+            setTimeout(() => {
+                alert(`✅ База данных загружена!\n\nТип: ${type === 'basic' ? 'Базовые' : 'Расширенные'} знания\nКатегорий: ${ai.stats.categoriesCount}\nОтветов: ${Object.values(ai.knowledgeBase).reduce((sum, cat) => sum + cat.responses.length, 0)}\n\n Попробуй написать: "Привет" или "Расскажи шутку"`);
+            }, 300);
+        }
+    }
+
+    /*
+    ═══════════════════════════════════════════════════════════════════
+    ИНИЦИАЛИЗАЦИЯ
+    ═══════════════════════════════════════════════════════════════════
+    */
+    window.addEventListener('DOMContentLoaded', function() {
+        document.getElementById('welcomeTime').textContent = getCurrentTime();
+        switchMenuTab('settings');
+        
+        // Обработка Enter на мобильных
+        const input = document.getElementById('messageInput');
+        input.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+    });
+
+    // Предотвращаем масштабирование при фокусе на input
+    document.addEventListener('touchstart', function() {}, {passive: true});
+</script>
+```
+
+</body>
+</html>
